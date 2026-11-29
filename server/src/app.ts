@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { mkdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,7 +10,7 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { makeThumb, PREVIEW_FORMATS } from './thumbs.ts'
 
 const webDist = new URL('../../web/dist/', import.meta.url).pathname
-const COOKIE = 'drawily_token'
+const COOKIE = 'drawily_session'
 const FORMATS = new Set(['procreate', 'png', 'jpg', 'jpeg', 'psd', 'pdf', 'tif', 'tiff', 'mp4'])
 
 // Today's date (YYYY-MM-DD) in the process timezone, which Node takes from TZ.
@@ -26,17 +26,24 @@ const loginPage = (error = '') => `<!doctype html>
 <body style="font-family: system-ui; max-width: 20rem; margin: 4rem auto; padding: 0 1rem">
 <h1>Drawily</h1>
 <form method="post" action="/api/login">
-  <label>Token <input type="password" name="token" autocomplete="current-password" required autofocus></label>
+  <p><label>Username <input name="username" autocomplete="username" required autofocus></label></p>
+  <p><label>Password <input type="password" name="password" autocomplete="current-password" required></label></p>
   <button>Log in</button>
 </form>
 ${error && `<p role="alert">${error}</p>`}
 </body></html>`
 
-export function createApp(token: string, db: DatabaseSync, dataDir: string) {
+export type Auth = { token: string; username: string; password: string }
+
+export function createApp({ token, username, password }: Auth, db: DatabaseSync, dataDir: string) {
   const digest = (s: string) => createHash('sha256').update(s).digest()
-  const expected = digest(token)
   // Hashing first gives equal lengths, so the compare is constant-time.
-  const isValid = (s: string | undefined) => s !== undefined && timingSafeEqual(digest(s), expected)
+  const same = (s: string | undefined, expected: Buffer) => s !== undefined && timingSafeEqual(digest(s), expected)
+  // The cookie holds a key derived from the credentials, never the password; changing any of them logs browsers out.
+  const sessionOf = (user: string, pass: string) => createHmac('sha256', token).update(`${user}\0${pass}`).digest('hex')
+  const tokenDigest = digest(token)
+  const session = sessionOf(username, password)
+  const sessionDigest = digest(session)
 
   const app = new Hono()
 
@@ -72,10 +79,11 @@ export function createApp(token: string, db: DatabaseSync, dataDir: string) {
   app.get('/api/login', (c) => c.html(loginPage()))
 
   app.post('/api/login', async (c) => {
-    const { token: given } = await c.req.parseBody()
-    if (typeof given !== 'string' || !isValid(given)) return c.html(loginPage('Wrong token.'), 401)
+    const { username: user, password: pass } = await c.req.parseBody()
+    if (typeof user !== 'string' || typeof pass !== 'string' || !same(sessionOf(user, pass), sessionDigest))
+      return c.html(loginPage('Wrong username or password.'), 401)
     const https = new URL(c.req.url).protocol === 'https:' || c.req.header('x-forwarded-proto') === 'https'
-    setCookie(c, COOKIE, given, {
+    setCookie(c, COOKIE, session, {
       httpOnly: true,
       sameSite: 'Lax',
       secure: https,
@@ -85,10 +93,10 @@ export function createApp(token: string, db: DatabaseSync, dataDir: string) {
     return c.redirect('/')
   })
 
-  // Everything else needs the token: Bearer header (iOS Shortcut) or the login cookie (browser).
+  // Everything else needs the token as Bearer header (iOS Shortcut) or the login cookie (browser).
   app.use('*', async (c, next) => {
     const bearer = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1]
-    if (isValid(bearer) || isValid(getCookie(c, COOKIE))) return next()
+    if (same(bearer, tokenDigest) || same(getCookie(c, COOKIE), sessionDigest)) return next()
     if (c.req.path.startsWith('/api/')) return c.json({ error: 'unauthorized' }, 401)
     return c.redirect('/api/login')
   })

@@ -8,7 +8,7 @@ import { openDb } from './db.ts'
 
 const dataDir = mkdtempSync(join(tmpdir(), 'drawily-'))
 const db = openDb(':memory:')
-const app = createApp('secret', db, dataDir)
+const app = createApp({ token: 'secret', username: 'ana', password: 'pw' }, db, dataDir)
 
 const upload = (name: string, content: string | Buffer, token = 'secret') => {
   const body = new FormData()
@@ -35,15 +35,20 @@ test('pages redirect to login when logged out', async () => {
   assert.equal((await app.request('/api/login')).status, 200)
 })
 
-test('login sets a cookie that opens the API', async () => {
-  const login = (token: string) => app.request('/api/login', { method: 'POST', body: new URLSearchParams({ token }) })
-  assert.equal((await login('nope')).status, 401)
+test('login with username and password sets a cookie that opens the API', async () => {
+  const login = (username: string, password: string) =>
+    app.request('/api/login', { method: 'POST', body: new URLSearchParams({ username, password }) })
+  assert.equal((await login('ana', 'nope')).status, 401)
+  assert.equal((await login('bob', 'pw')).status, 401)
+  assert.equal((await login('ana', 'secret')).status, 401) // the API token is not a password
 
-  const res = await login('secret')
+  const res = await login('ana', 'pw')
   assert.equal(res.status, 302)
   const cookie = res.headers.get('set-cookie')!.split(';')[0]
   assert.match(res.headers.get('set-cookie')!, /HttpOnly/)
+  assert.doesNotMatch(cookie, /pw|secret/)
   assert.equal((await app.request('/api/health', { headers: { cookie } })).status, 200)
+  assert.equal((await app.request('/api/health', { headers: { cookie: 'drawily_session=x' } })).status, 401)
 })
 
 test('database rejects duplicate sha256', () => {
