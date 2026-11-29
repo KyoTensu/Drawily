@@ -41,12 +41,12 @@ This service is aimed to be containerized with Docker.
 Either use the provided [docker-compose.yml](docker-compose.yml):
 
 ```bash
-cp .env.example .env   # set APP_TOKEN, and PUID/PGID to the owner you want for the data
+cp .env.example .env   # set APP_TOKEN, APP_USERNAME, APP_PASSWORD, and PUID/PGID to the owner you want for the data
 docker compose up -d
 ```
 
 > [!WARNING]
-> APP_TOKEN is mandatory for the service to run. It also is what you use to log in to the interface.
+> APP_TOKEN, APP_USERNAME and APP_PASSWORD are mandatory for the service to run. APP_TOKEN is what the iOS Shortcut uses to upload; APP_USERNAME and APP_PASSWORD are what you use to log in to the interface.
 
 Which will build the image directly, or use the prebuilt image pulled from GitHub:
 
