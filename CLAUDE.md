@@ -33,7 +33,7 @@ docker-compose.yml
 ## Commands
 
 - `npm run dev:server` + `npm run dev:web` (two terminals) — Vite on :5173 proxies `/api` to :3000.
-  The server needs env vars, e.g. `APP_TOKEN=dev DATA_DIR=./data npm run dev:server`.
+  The server needs env vars, e.g. `APP_TOKEN=dev APP_USERNAME=dev APP_PASSWORD=dev DATA_DIR=./data npm run dev:server`.
 - `npm run typecheck`, `npm test`, `npm run build`, `npm start` (serves the built app on :3000)
 - The server runs its `.ts` files directly with Node's type stripping: no build step, so use only
   erasable TS syntax (no enums/namespaces) and import local files with the `.ts` extension.
@@ -43,7 +43,8 @@ docker-compose.yml
 
 - **Upload path:** iOS Safari has no Web Share Target, so uploads come from an iOS Shortcut doing
   `POST /api/upload` (multipart, `Authorization: Bearer <APP_TOKEN>`).
-- **Access:** private. Everything (UI and API) requires `APP_TOKEN`; browser logs in once and gets a cookie.
+- **Access:** private, single user. The API takes `APP_TOKEN` as a Bearer header; the browser logs in once with
+  `APP_USERNAME`/`APP_PASSWORD` and gets a cookie (an HMAC of the credentials, never the password).
 - **Grouping:** an upload joins an existing drawing when its filename stem matches and it was uploaded the
   same day (in `TZ`); otherwise it creates a new drawing. The UI can merge/split drawings to fix mistakes.
 - **Previews:** PNG/JPEG → resized with sharp. `.procreate` is a zip containing `QuickLook/Thumbnail.png`,
@@ -59,7 +60,8 @@ docker-compose.yml
 
 ## Configuration (env)
 
-- `APP_TOKEN` — required, shared secret for UI login and uploads
+- `APP_TOKEN` — required, shared secret for uploads and API calls
+- `APP_USERNAME` / `APP_PASSWORD` — required, login for the web interface
 - `DATA_DIR` — default `/data`
 - `PORT` — default `3000`
 - `TZ` — timezone used to decide "same day"
