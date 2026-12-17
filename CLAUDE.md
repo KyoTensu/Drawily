@@ -68,6 +68,23 @@ docker-compose.yml
 - `PUID` / `PGID` — Docker only, default `1000`: `entrypoint.sh` gives the data folder to this user and group,
   then runs the server as them (same convention as linuxserver.io images)
 
+## Design
+
+Dark "gallery" theme: a quiet dark frame so the drawings are the only colour on screen.
+
+- **Tokens** live as CSS variables in `:root` in `web/src/App.vue`: `--muted` `#9a9893`, `--line` `#2a2a2f`,
+  `--surface` `#1e1e22`, `--raised` `#24242a`, `--accent` `#f2b34a` (amber) on background `#141416`, text `#eceae6`.
+  Use the variables; don't add new colours without a reason. The login page (`loginPage` in `server/src/app.ts`)
+  is plain HTML outside Vue, so it repeats these values inline: keep the two in step.
+- **Type:** `Inter, system-ui, sans-serif`, no web-font download. Titles weight 500–600, slight negative letter-spacing.
+- **Shapes:** radius 10px on previews and cards, 7px on controls, 999px on pills; 1px `--line` borders or rings.
+- **Cards:** preview at 4:3 with `object-fit: contain`; title with a file-count pill in the accent colour; date muted
+  underneath. Format tags sit over the bottom of the preview on a dark gradient and show on hover or keyboard focus,
+  and always on touch screens (`@media (hover: none)`), since the iPad has no hover.
+- **Accessibility:** text at least 4.5:1 contrast, field borders 3:1; visible `:focus-visible` outline in the accent;
+  real links and buttons; respect `prefers-reduced-motion`.
+- Dark only for now; no UI framework or icon library (icons are small inline SVGs).
+
 ## Conventions
 
 - Git workflow is in [CONTRIBUTING.md](CONTRIBUTING.md): branch off `dev`, open PRs into `dev`, never push to

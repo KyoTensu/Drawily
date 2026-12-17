@@ -26,8 +26,9 @@ const days = computed(() => Map.groupBy(props.drawings, (d) => d.drawnOn))
 }
 h2 {
   font-size: 1rem;
-  font-weight: 600;
-  margin: 0 0 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 1rem;
   padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--line);
 }
