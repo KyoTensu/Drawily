@@ -8,38 +8,46 @@ const noPreview = ref(false)
 
 <template>
   <article class="card">
-    <!-- The title link below is the accessible one; this one only makes the preview clickable. -->
-    <RouterLink :to="`/drawings/${drawing.id}`" class="preview" tabindex="-1" aria-hidden="true">
-      <span v-if="noPreview">No preview</span>
-      <img v-else :src="`/api/drawings/${drawing.id}/preview`" alt="" loading="lazy" @error="noPreview = true" />
-    </RouterLink>
-    <h2><RouterLink :to="`/drawings/${drawing.id}`">{{ drawing.title }}</RouterLink></h2>
+    <div class="preview">
+      <!-- The title link below is the accessible one; this one only makes the preview clickable. -->
+      <RouterLink :to="`/drawings/${drawing.id}`" tabindex="-1" aria-hidden="true">
+        <span v-if="noPreview">No preview</span>
+        <img v-else :src="`/api/drawings/${drawing.id}/preview`" alt="" loading="lazy" @error="noPreview = true" />
+      </RouterLink>
+      <ul class="files">
+        <li v-for="f in drawing.files" :key="f.id">
+          <a :href="`/api/files/${f.id}`" :aria-label="`Download ${f.filename}`" :title="f.filename">{{ f.format.toUpperCase() }}</a>
+        </li>
+      </ul>
+    </div>
+    <div class="title">
+      <h2><RouterLink :to="`/drawings/${drawing.id}`">{{ drawing.title }}</RouterLink></h2>
+      <span class="count">{{ drawing.files.length }} {{ drawing.files.length === 1 ? 'file' : 'files' }}</span>
+    </div>
     <p v-if="showDate" class="date">{{ formatDay(drawing.drawnOn) }}</p>
-    <ul class="files">
-      <li v-for="f in drawing.files" :key="f.id">
-        <a :href="`/api/files/${f.id}`" :aria-label="`Download ${f.filename}`" :title="f.filename">{{ f.format.toUpperCase() }}</a>
-      </li>
-    </ul>
   </article>
 </template>
 
 <style scoped>
 .card {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
 }
 .preview {
   position: relative;
   aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.preview > a {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  background: var(--line);
   color: var(--muted);
-}
-.preview,
-h2 a {
-  color: inherit;
   text-decoration: none;
 }
 .preview img {
@@ -49,31 +57,71 @@ h2 a {
   height: 100%;
   object-fit: contain;
 }
-h2 {
-  font-size: 1rem;
-  margin: 0.5rem 0.75rem 0;
-  overflow-wrap: anywhere;
-}
-.date {
-  margin: 0.25rem 0.75rem 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
 .files {
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 6px;
   list-style: none;
-  padding: 0;
-  margin: 0.5rem 0.75rem 0.75rem;
+  margin: 0;
+  padding: 2.25rem 0.625rem 0.625rem;
+  background: linear-gradient(to top, rgb(20 20 22 / 0.85), rgb(20 20 22 / 0));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+/* Shown on hover or keyboard focus; always on touch screens, which have no hover. */
+.card:hover .files,
+.card:focus-within .files {
+  opacity: 1;
+}
+@media (hover: none) {
+  .files {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .files {
+    transition: none;
+  }
 }
 .files a {
   display: inline-block;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  color: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgb(36 36 42 / 0.9);
   text-decoration: none;
+}
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+h2 a {
+  text-decoration: none;
+}
+.count {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: #2b2519;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.date {
+  margin: -0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 </style>
