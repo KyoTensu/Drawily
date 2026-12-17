@@ -91,9 +91,10 @@ const size = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` 
   aspect-ratio: 4 / 3;
   display: grid;
   place-items: center;
-  background: var(--line);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
   color: var(--muted);
-  border-radius: 0.5rem;
+  border-radius: 10px;
   overflow: hidden;
 }
 .preview img {
@@ -105,10 +106,10 @@ const size = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` 
 }
 h2 {
   margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-.muted {
-  color: var(--muted);
 }
 .files {
   list-style: none;
