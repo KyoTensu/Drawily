@@ -22,16 +22,30 @@ const splitName = (name: string) => {
 
 const loginPage = (error = '') => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drawily – log in</title></head>
-<body style="font-family: system-ui; max-width: 20rem; margin: 4rem auto; padding: 0 1rem">
-<h1>Drawily</h1>
+<title>Drawily – log in</title>
+<style>
+:root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #141416; color: #eceae6 }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem; box-sizing: border-box }
+main { width: 100%; max-width: 20rem; display: grid; gap: 1.5rem }
+h1 { margin: 0; display: flex; align-items: center; gap: .75rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em }
+h1 svg { color: #f2b34a }
+form { display: grid; gap: 1rem }
+label { display: grid; gap: .375rem; font-size: .875rem; color: #9a9893 }
+input, button { font: inherit; color: inherit; border-radius: 7px; padding: .625rem .875rem }
+input { background: #1e1e22; border: 1px solid #5a5a62 }
+button { background: #f2b34a; color: #141416; border: 0; font-weight: 600; cursor: pointer }
+:focus-visible { outline: 2px solid #f2b34a; outline-offset: 2px }
+[role=alert] { margin: 0; color: #f28b6b }
+</style></head>
+<body><main>
+<h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20c4-1 6-4 9-9l3-3 3 3-3 3c-5 3-8 5-9 9"/></svg>Drawily</h1>
 <form method="post" action="/api/login">
-  <p><label>Username <input name="username" autocomplete="username" required autofocus></label></p>
-  <p><label>Password <input type="password" name="password" autocomplete="current-password" required></label></p>
+  <label>Username <input name="username" autocomplete="username" required autofocus></label>
+  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
   <button>Log in</button>
 </form>
 ${error && `<p role="alert">${error}</p>`}
-</body></html>`
+</main></body></html>`
 
 export type Auth = { token: string; username: string; password: string }
 
